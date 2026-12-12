@@ -1,0 +1,11 @@
+# Local test files
+*.log
+*.bak
+*.tmp
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Map pictures of the game (game art: never in this repository)
+VI-MPMaps/map*.jpg
+VI-MPMaps/map*.png
