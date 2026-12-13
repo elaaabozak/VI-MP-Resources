@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en" data-sidebar-pending>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>html[data-sidebar-pending] :is(#sidebar, #toggle-sidebar) { visibility: hidden; transition: none; }</style>
+    <title>Grand Theft Auto VI - Interactive map</title>
+    <meta name="description" content="Explore GTA VI with an interactive map featuring game locations, item markers, filters, search, and custom map notes.">
+    <meta name="keywords" content="GTA VI map, GTA VI interactive map, GTA VI markers">
+    <meta name="author" content="Jean Ropke">
+    <meta name="robots" content="index, follow">
+    <meta name="theme-color" content="#211829">
+    <style>
+        /* Define both sizes before AdSense initializes. */
+        .sidebar-ad { display: flex; align-items: center; justify-content: center; box-sizing: content-box; }
+        .sidebar-ad, .ad-menu-flex { height: 75px; }
+        .ad-menu-flex { display: block; width: 100%; }
+        @media (min-height: 780px) {
+            .sidebar-ad, .ad-menu-flex { height: 150px; }
+        }
+        @media (min-height: 1080px) {
+            .sidebar-ad, .ad-menu-flex { height: 250px; }
+        }
+        @media (max-width: 480px), (max-height: 480px) and (pointer: coarse) {
+            .sidebar-ad, .ad-menu-flex { height: 50px; }
+            .ad-menu-flex { max-width: 320px; }
+        }
+    </style>
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8337816533364971" crossorigin="anonymous"></script>
+    <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png?v=gtavi-logo">
+    <link rel="icon" type="image/png" sizes="192x192" href="./favicon-192.png?v=gtavi-logo">
+    <link rel="apple-touch-icon" sizes="180x180" href="./favicon-180.png?v=gtavi-logo">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Grand Theft Auto VI - Interactive map">
+    <meta property="og:title" content="Grand Theft Auto VI - Interactive map">
+    <meta property="og:description" content="Explore GTA VI with GTA VI locations, item markers, filters, search, and custom map notes.">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:locale:alternate" content="pt_BR">
+    <meta property="og:locale:alternate" content="de_DE">
+    <meta property="og:locale:alternate" content="es_ES">
+    <meta property="og:locale:alternate" content="es_LA">
+    <meta property="og:locale:alternate" content="fr_FR">
+    <meta property="og:locale:alternate" content="it_IT">
+    <meta property="og:locale:alternate" content="ja_JP">
+    <meta property="og:locale:alternate" content="ko_KR">
+    <meta property="og:locale:alternate" content="pl_PL">
+    <meta property="og:locale:alternate" content="ru_RU">
+    <meta property="og:locale:alternate" content="zh_CN">
+    <meta property="og:locale:alternate" content="zh_TW">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Grand Theft Auto VI - Interactive map">
+    <meta name="twitter:description" content="Explore GTA VI with GTA VI locations, item markers, filters, search, and custom map notes.">
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-4QT41HY0T3"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { window.dataLayer.push(arguments); }
+        gtag('js', new Date());
+        gtag('config', 'G-4QT41HY0T3');
+    </script>
+  <script type="module" crossorigin src="./assets/index-t9fEElEA.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-Clko11T7.js">
+  <link rel="modulepreload" crossorigin href="./assets/vendor-DNowj-6S.js">
+  <link rel="modulepreload" crossorigin href="./assets/maplibre-QEemjnu7.js">
+  <link rel="stylesheet" crossorigin href="./assets/maplibre-B2k4QVOw.css">
+  <link rel="stylesheet" crossorigin href="./assets/index-CUJkJcOr.css">
+</head>
+<body>
+    <div id="map-container">
+        <div id="map"></div>
+        <div id="tileset-control" class="tileset-control" aria-label="Map layers" data-i18n-aria-label="ui.map.layers">
+            <button class="tileset-control-button" type="button" aria-label="Map layers" data-i18n-aria-label="ui.map.layers">
+                <img class="layers-icon" src="./images/layer-icon.png" alt="">
+            </button>
+            <div id="tileset-options" class="tileset-options" aria-label="Map layers" data-i18n-aria-label="ui.map.layers"></div>
+        </div>
+        <div id="map-context-menu" class="map-context-menu">
+            <button id="add-marker-here" type="button" data-i18n="ui.marker_editor.context_add_here">Add marker here</button>
+        </div>
+        <div id="user-marker-dialog" class="user-marker-dialog" aria-hidden="true">
+            <form id="user-marker-form" class="user-marker-form">
+                <header>
+                    <h3 id="user-marker-dialog-title" data-i18n="ui.marker_editor.add_title">Add marker</h3>
+                    <button id="user-marker-cancel" type="button" aria-label="Close" data-i18n-aria-label="ui.common.close">x</button>
+                </header>
+                <label>
+                    <span data-i18n="ui.marker_editor.title">Title</span>
+                    <input id="user-marker-title" type="text" maxlength="80" autocomplete="off" required>
+                </label>
+                <label>
+                    <span data-i18n="ui.marker_editor.description">Description</span>
+                    <textarea id="user-marker-description" rows="4" maxlength="500"></textarea>
+                </label>
+                <div class="user-marker-preview-row">
+                    <label><span data-i18n="ui.marker_editor.marker">Marker</span><select id="user-marker-icon"></select></label>
+                    <img id="user-marker-preview" width="46" height="46" alt="" hidden>
+                </div>
+                <div class="user-marker-appearance">
+                    <label><span data-i18n="ui.marker_editor.background">Background</span><select id="user-marker-background"></select></label>
+                    <label><span data-i18n="ui.marker_editor.color">Color</span><select id="user-marker-color" required></select></label>
+                </div>
+                <label for="user-marker-scale">
+                    <span class="user-marker-scale-heading"><span data-i18n="ui.marker_editor.scale">Icon size</span><output id="user-marker-scale-value" for="user-marker-scale">45%</output></span>
+                    <input id="user-marker-scale" type="range" min="0.25" max="3" step="0.05" value="0.45">
+                </label>
+                <footer>
+                    <button id="user-marker-submit" type="submit" data-i18n="ui.marker_editor.save_marker">Save marker</button>
+                </footer>
+            </form>
+        </div>
+        <div id="delete-marker-dialog" class="delete-marker-dialog" aria-hidden="true">
+            <div class="delete-marker-modal" role="dialog" aria-modal="true" aria-labelledby="delete-marker-title">
+                <h3 id="delete-marker-title" data-i18n="ui.marker_editor.delete_title">Delete marker?</h3>
+                <p id="delete-marker-message" data-i18n="ui.marker_editor.delete_message">This marker will be permanently removed.</p>
+                <footer>
+                    <button id="delete-marker-cancel" type="button" data-i18n="ui.common.cancel">Cancel</button>
+                    <button id="delete-marker-confirm" class="is-danger" type="button" data-i18n="ui.marker_editor.delete_marker">Delete marker</button>
+                </footer>
+            </div>
+        </div>
+        <div id="reset-progress-dialog" class="confirm-dialog" aria-hidden="true">
+            <div class="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="reset-progress-title">
+                <h3 id="reset-progress-title" data-i18n="ui.reset_progress.title">Reset progress?</h3>
+                <p data-i18n="ui.reset_progress.message">This will delete saved progress and settings, but keep your custom markers.</p>
+                <footer>
+                    <button id="reset-progress-cancel" type="button" data-i18n="ui.common.cancel">Cancel</button>
+                    <button id="reset-progress-confirm" class="is-danger" type="button" data-i18n="ui.reset_progress.confirm">Reset progress</button>
+                </footer>
+            </div>
+        </div>
+        <div id="clear-user-markers-dialog" class="confirm-dialog" aria-hidden="true">
+            <div class="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="clear-user-markers-title">
+                <h3 id="clear-user-markers-title" data-i18n="ui.user_markers.clear_title">Remove my markers?</h3>
+                <p data-i18n="ui.user_markers.clear_message">This will permanently remove all custom markers.</p>
+                <footer>
+                    <button id="clear-user-markers-cancel" type="button" data-i18n="ui.common.cancel">Cancel</button>
+                    <button id="clear-user-markers-confirm" class="is-danger" type="button" data-i18n="ui.user_markers.clear_confirm">Remove markers</button>
+                </footer>
+            </div>
+        </div>
+        <div id="import-storage-dialog" class="confirm-dialog" aria-hidden="true">
+            <div class="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="import-storage-title">
+                <h3 id="import-storage-title" data-i18n="ui.storage_import.title">Import storage?</h3>
+                <p data-i18n="ui.storage_import.message">This will replace all saved app data with the selected backup.</p>
+                <footer>
+                    <button id="import-storage-cancel" type="button" data-i18n="ui.common.cancel">Cancel</button>
+                    <button id="import-storage-confirm" class="is-danger" type="button" data-i18n="ui.storage_import.confirm">Import storage</button>
+                </footer>
+            </div>
+        </div>
+        <div id="image-lightbox" class="image-lightbox" aria-hidden="true">
+            <div class="image-lightbox-modal" role="dialog" aria-modal="true" aria-label="Image preview" data-i18n-aria-label="ui.popup.open_image">
+                <button id="image-lightbox-close" class="image-lightbox-close" type="button" aria-label="Close" data-i18n-aria-label="ui.common.close">x</button>
+                <div id="image-lightbox-spinner" class="image-lightbox-spinner" aria-hidden="true"></div>
+                <img id="image-lightbox-img" alt="">
+            </div>
+        </div>
+        <div id="user-marker-position-hint" class="user-marker-position-hint" aria-hidden="true">
+            <span data-i18n="ui.marker_editor.move_hint">Drag this marker to move it</span>
+        </div>
+        <aside id="sidebar" class="sidebar closed">
+            <header class="sidebar-header">
+                <button id="about-map-open" class="about-map-button" type="button" aria-label="About the map" data-i18n-aria-label="ui.about.open" aria-haspopup="dialog" aria-controls="about-map-dialog">?</button>
+                <div class="sidebar-logo-wrap">
+                    <div class="app-logo" aria-label="Grand Theft Auto VI - Interactive map"><div class="app-logo-image"><img src="./images/logo.png" alt="GTA VI"></div><small data-i18n="ui.map.interactive">INTERACTIVE MAP</small></div>
+                </div>
+            </header>
+            <div class="menu-bulk-actions">
+                <button type="button" id="show-all-categories" data-i18n="ui.menu.show_all" disabled>Show all</button>
+                <button type="button" id="hide-all-categories" data-i18n="ui.menu.hide_all" disabled>Hide all</button>
+            </div>
+            <div class="sidebar-search">
+                <input type="search" id="marker-search" placeholder="Search markers" data-i18n-placeholder="ui.search.placeholder" autocomplete="off">
+            </div>
+            <div class="sidebar-content">
+                <section class="category-list" id="category-list" aria-busy="true">
+                    <p class="category-loading" role="status" data-i18n="ui.menu.loading_categories">Loading...</p>
+                </section>
+                <section id="wildlife-section" class="settings-section wildlife-section">
+                    <button type="button" class="menu-section-title filter-section-header wildlife-section-header" aria-expanded="true" aria-controls="wildlife-section-content"><span data-i18n="ui.wildlife.title">Wildlife</span><span class="filter-section-caret" aria-hidden="true"></span></button>
+                    <div id="wildlife-section-content" class="filter-section-content"><div>
+                        <div id="wildlife-species-list" class="wildlife-species-list" role="group" data-i18n-aria-label="ui.wildlife.species" aria-label="Species"></div>
+                        <p id="wildlife-status" class="wildlife-note" role="status" aria-live="polite"></p>
+                    </div></div>
+                </section>
+                <section class="settings-section save-import-section" id="menu-save-progress" aria-labelledby="save-progress-heading">
+                    <h2 class="menu-section-title" id="save-progress-heading"><span data-i18n="ui.save_import.preview">Save progress</span></h2>
+                    <button type="button" class="setting-item menu-action save-import-button" id="import-story-save" aria-haspopup="dialog" aria-describedby="story-save-help" data-i18n="ui.save_import.file">Import GTA VI save</button>
+                    <input id="story-save-file" type="file" hidden>
+                    <p class="menu-explanation" id="story-save-help" data-i18n="ui.save_import.help">Use GarlicTransfer to export your save from your PS5. Select a decrypted save file (SARC0000–SARC0014) or drop it on the map to preview changes. The file is read on this device.</p>
+                </section>
+<section class="settings-section"><h2 class="menu-section-title"><span data-i18n="ui.menu.settings">Settings</span></h2><div class="setting-item" id="setting-language">
+                        <span data-i18n="ui.settings.language">Language</span>
+                        <select id="lang-select"></select>
+                    </div>
+<button type="button" class="setting-item menu-action is-danger" id="menu-clear-markers"><span data-i18n="ui.menu.clear_markers">Remove my markers</span><span aria-hidden="true">&rsaquo;</span></button>
+<hr class="menu-divider">
+<label class="setting-item menu-visibility-option"><span data-i18n="ui.menu.show_customization">Show customization settings</span><span class="switch"><input type="checkbox" id="menu-show-customization" checked><span class="slider"></span></span></label>
+<label class="setting-item menu-visibility-option"><span data-i18n="ui.menu.show_import_export">Show import/export settings</span><span class="switch"><input type="checkbox" id="menu-show-import-export" checked><span class="slider"></span></span></label>
+<hr class="menu-divider"><div class="setting-item" id="btn-reset-data">
+                        <span data-i18n="ui.settings.reset_progress">Reset progress</span>
+                    </div>
+                    </section>
+                <section class="settings-section" id="menu-customization"><h2 class="menu-section-title"><span data-i18n="ui.menu.customization">Customization</span></h2><div class="setting-item" id="setting-marker-size">
+                        <span data-i18n="ui.settings.marker_size">Marker size</span>
+                        <select id="marker-size-select">
+                            <option value="0.7">70%</option>
+                            <option value="0.8">80%</option>
+                            <option value="0.9">90%</option>
+                            <option value="1" selected>100%</option>
+                            <option value="1.25">125%</option>
+                            <option value="1.5">150%</option>
+                            <option value="1.75">175%</option>
+                            <option value="2">200%</option>
+                        </select>
+                    </div>
+                    <label class="setting-item">
+                        <span class="setting-label"><span data-i18n="ui.settings.show_region_names">Show district and island names</span></span>
+                        <span class="switch">
+                            <input type="checkbox" id="region-labels-enabled">
+                            <span class="slider"></span>
+                        </span>
+                    </label>
+                    <label class="setting-item">
+                        <span class="setting-label">
+                            <span data-i18n="ui.settings.enable_spiderfy">Separate overlapping markers</span>
+                        </span>
+                        <span class="switch">
+                            <input type="checkbox" id="spiderfy-enabled">
+                            <span class="slider"></span>
+                        </span>
+                    </label>
+                    </section>
+                <section class="settings-section" id="menu-import-export"><h2 class="menu-section-title"><span data-i18n="ui.menu.import_export">Import / Export</span></h2><p class="menu-explanation" data-i18n="ui.menu.backup_help">Save or restore your settings, progress and personal markers.</p><div class="setting-item storage-backup-item" id="btn-export-storage">
+                        <span data-i18n="ui.settings.export_storage">Export storage</span>
+                    </div>
+                    <div class="setting-item storage-backup-item" id="btn-import-storage">
+                        <span data-i18n="ui.settings.import_storage">Import storage</span>
+                    </div>
+                    <input id="storage-import-input" class="storage-import-input" type="file" accept="application/json,.json">
+                    </section>
+                <section class="settings-section" id="menu-debug" hidden><h2 class="menu-section-title"><span data-i18n="ui.menu.debug">Debug</span></h2><label id="debug-settings-item" class="setting-item debug-settings-panel">
+                        <span class="setting-label">
+                            <span data-i18n="ui.settings.enable_debug">Enable debug</span>
+                        </span>
+                        <span class="switch">
+                            <input type="checkbox" id="debug-settings">
+                            <span class="slider"></span>
+                        </span>
+                    </label>
+                    <div id="debug-accordion" class="accordion-content debug-settings-panel">
+                        <label class="setting-item sub-item">
+                            <span class="setting-label" data-i18n="ui.settings.enable_routes">Enable collectible routes</span>
+                            <span class="switch"><input type="checkbox" id="debug-routes"><span class="slider"></span></span>
+                        </label>
+                        <label class="setting-item sub-item">
+                            <span class="setting-label" data-i18n="ui.settings.show_road_network">Show road network and path nodes</span>
+                            <span class="switch"><input type="checkbox" id="debug-roads"><span class="slider"></span></span>
+                        </label>
+                        <label class="setting-item sub-item">
+                            <span class="setting-label"><span data-i18n="ui.settings.show_stats">Show stats</span></span>
+                            <span class="switch">
+                                <input type="checkbox" id="debug-stats" aria-label="Show stats" data-i18n-aria-label="ui.settings.show_stats">
+                                <span class="slider"></span>
+                            </span>
+                        </label>
+                        <label class="setting-item sub-item">
+                            <span class="setting-label"><span data-i18n="ui.settings.tile_boundaries">Tile Boundaries</span></span>
+                            <span class="switch">
+                                <input type="checkbox" id="debug-tiles">
+                                <span class="slider"></span>
+                            </span>
+                        </label>
+                        <label class="setting-item sub-item">
+                            <span class="setting-label"><span data-i18n="ui.settings.collision_boxes">Collision Boxes</span></span>
+                            <span class="switch">
+                                <input type="checkbox" id="debug-collision">
+                                <span class="slider"></span>
+                            </span>
+                        </label>
+                        <label class="setting-item sub-item">
+                            <span class="setting-label"><span data-i18n="ui.settings.hidden_markers">Hidden Markers</span></span>
+                            <span class="switch">
+                                <input type="checkbox" id="debug-hidden-markers">
+                                <span class="slider"></span>
+                            </span>
+                        </label>
+                        <label class="setting-item sub-item">
+                            <span class="setting-label"><span data-i18n="ui.settings.debug_marker">Temporary marker</span></span>
+                            <span class="switch">
+                                <input type="checkbox" id="debug-temp-marker">
+                                <span class="slider"></span>
+                            </span>
+                        </label>
+                    </div>
+                </section>
+            </div>
+            <section id="sidebar-ad" class="sidebar-ad container-ad-responsivo" aria-label="Advertisement" data-i18n-aria-label="ui.ads.label">
+                <button id="sidebar-ad-close" class="sidebar-ad-close" type="button" aria-label="Close" data-i18n-aria-label="ui.common.close" aria-controls="sidebar-ad"><span class="toggle-icon" aria-hidden="true"></span></button>
+                <!-- GTAVIMap -->
+                <ins class="adsbygoogle ad-menu-flex" style="display:block" data-ad-client="ca-pub-8337816533364971"
+                    data-ad-slot="5793930220" data-full-width-responsive="false"></ins>
+            </section>
+        </aside>
+        <button id="toggle-sidebar" class="toggle-btn is-closed" type="button" aria-label="Open menu" data-i18n-aria-label="ui.menu.open" aria-expanded="false">
+            <span class="toggle-icon" aria-hidden="true"></span>
+        </button>
+    </div>
+    <dialog id="about-map-dialog" class="about-map-dialog" aria-labelledby="about-map-title">
+        <h2 id="about-map-title" data-i18n="ui.about.title">About the GTA VI map</h2>
+        <p data-i18n="ui.about.intro">GTAVIMap is an independent interactive map of Leonida for Grand Theft Auto VI.</p>
+        <h3 data-i18n="ui.about.progress_title">Using the map</h3>
+        <p data-i18n="ui.about.progress">Search and filter locations, open markers for details, and track collectibles. Your progress and personal markers are saved in this browser. You can export a backup in Settings.</p>
+        <h3 data-i18n="ui.about.license_title">Use of data and source code</h3>
+        <p data-i18n="ui.about.usage">You may reuse the data collected by GTAVIMap, subject to the rights of the game's owners. Reusing or redistributing the site's original source code requires the author's permission.</p>
+        <h3>PMTiles <span id="about-tile-version"></span></h3>
+        <p data-i18n="ui.about.tile_versions">Use the version listed under latest to find the current day and night map URLs. Older PMTiles files may be removed from the CDN.</p>
+        <a href="./data/tile-versions.json" target="_blank" rel="noopener" data-i18n="ui.about.tile_catalog">Tile version catalog (JSON)</a>
+        <section class="about-map-changelog" aria-labelledby="about-map-changelog-title" lang="en">
+            <h3 id="about-map-changelog-title">Changelog</h3>
+            <ol class="about-map-changelog-entries"></ol>
+        </section>
+        <form method="dialog"><button type="submit" data-i18n="ui.common.close" autofocus>Close</button></form>
+    </dialog>
+    <script>(window.adsbygoogle = window.adsbygoogle || []).push({});</script>
+<div id="gtav-save-drop-overlay" class="save-drop-overlay" hidden aria-hidden="true"><span data-i18n="ui.save_import.drop">Drop your GTA VI save here</span></div>
+    <dialog id="gtav-save-dialog" class="save-import-dialog" aria-labelledby="gtav-save-title" aria-describedby="gtav-save-warning">
+        <h2 id="gtav-save-title" data-i18n="ui.save_import.preview">Save progress</h2>
+        <p id="gtav-save-filename"></p>
+        <dl class="save-import-changes">
+            <div><dt data-i18n="ui.save_import.to_mark">To mark</dt><dd id="gtav-save-added">0</dd></div>
+            <div><dt data-i18n="ui.save_import.to_unmark">To unmark</dt><dd id="gtav-save-removed">0</dd></div>
+        </dl>
+        <details id="gtav-save-details"><summary data-i18n="ui.save_import.categories">Progress by category</summary><div id="gtav-save-summary"></div></details>
+        <p id="gtav-save-warning" data-i18n="ui.save_import.warning">This replaces progress for supported items with the save's progress, including unmarking incomplete items. Personal markers and other progress are preserved.</p>
+        <div class="save-import-actions">
+            <button id="gtav-save-cancel" type="button" data-i18n="ui.common.cancel">Cancel</button>
+            <button id="gtav-save-apply" type="button" data-i18n="ui.save_import.apply">Apply progress</button>
+        </div>
+    </dialog>
+</body>
+</html></body>
+</html>
