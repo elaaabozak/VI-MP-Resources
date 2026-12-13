@@ -1,7 +1,7 @@
 Config = {}
 
 -- The minimap (radar) in the bottom left corner: true shows it, false hides it.
-Config.Minimap = false
+Config.Minimap = false   -- the game's own minimap stays off: VI-MPMaps draws the server's (only the server's icons)
 
 -- The server's icons on the map (and the minimap). Copy a line to add one. Your position: the admin
 -- menu's TOOLS tab (F1). sprite: the game's icon name (BLIP_...), for example BLIP_ACTIVITY_RACING_CLASS_STREET,
@@ -10,5 +10,5 @@ Config.Minimap = false
 -- name and color are kept for later: VI-MP does not know yet how to set them in this game.
 -- Experimental: ScriptHookVI.log says whether the icons were made.
 Config.Blips = {
-    { name = 'Arrival', x = -2263.89, y = -651.38, z = 10.16, sprite = 'BLIP_ACTIVITY_RACING_CLASS_STREET', scale = 1.0 },
+    -- { name = 'Arrival', x = -2263.89, y = -651.38, z = 10.16, sprite = 'BLIP_ACTIVITY_RACING_CLASS_STREET', scale = 1.0 },
 }

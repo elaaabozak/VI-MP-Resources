@@ -38,7 +38,7 @@ local function draw(hp, st, force)
     local x, w, bottom = Config.X, Config.Width, Config.Bottom
     local pad = 0.0065                      -- the card's inner margin (width); the same in pixels for the height
     local padY = pad * ratio
-    local rowH = 0.021
+    local rowH = 0.017
     local rows = staminaCfg.on and 2 or 1
     local mapH = mapOn and Config.MinimapHeight or 0
     local cardH = padY + (mapOn and mapH + padY * 0.8 or 0) + rows * rowH + padY * 0.4
@@ -50,7 +50,7 @@ local function draw(hp, st, force)
         if sw and sw > 0 then px, py = 1 / sw, 1 / sh end
     end
     SetOverlayRect('edge', x - px, y - py, w + 2 * px, cardH + 2 * py, { backgroundColor = { 255, 214, 240 }, background = 46, radius = 9, layer = 0 })
-    SetOverlayRect('back', x, y, w, cardH, { backgroundColor = { 56, 22, 66 }, backgroundColor2 = { 44, 16, 54 }, background = 222, background2 = 222,
+    SetOverlayRect('back', x, y, w, cardH, { backgroundColor = { 56, 22, 66 }, backgroundColor2 = { 44, 16, 54 }, background = 165, background2 = 165,
         radius = 8, layer = 1 })
     if mapOn then
         TriggerEvent('VI-MP:minimapArea', x + pad, y + padY, w - 2 * pad, mapH)

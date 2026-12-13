@@ -8,4 +8,6 @@ version '1.0.0'
 shared_script 'config.lua'
 client_scripts { 'client/*.lua' }
 server_scripts { 'server/*.lua' }
+-- Downloaded by the players before they play and kept on their PC (like FiveM): the map shows at once.
+files { 'tiles/tiles.txt', 'tiles/*.jpg' }
 dependency 'VI-MPServer'

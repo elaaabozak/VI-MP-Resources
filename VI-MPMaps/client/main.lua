@@ -17,7 +17,7 @@ local missing = false
 local levels
 local tiles, pending, tileCount = {}, {}, 0
 local TILE = 512
-local MAX_TILES = 64
+local MAX_TILES = 160
 
 -- The place VI-MP's pause menu gives the map (0..1 of the window), and the layers over the pause menu's.
 local AX, AY, AW, AH = 0.3, 0.3, 0.4, 0.5
@@ -25,7 +25,7 @@ local LAYER = 64
 -- the two views of the tiles: the pause menu's map and the minimap (their place, overlay id prefix, tiles made)
 local pauseView = { pre = 't', made = {} }
 local miniView = { pre = 'm', made = {} }
-local miniLast, miniPos, miniClear = {}, nil, nil   -- the minimap's (further down)
+local miniLast, miniPos, miniClear, miniSaid = {}, nil, nil, nil   -- the minimap's (further down)
 
 local function toPicture(x, y)
     if levels then   -- level 0's pixels
@@ -56,6 +56,27 @@ local function clampView(sw, sh)
 end
 
 local function tileKey(level, x, y) return ('%d_%d_%d'):format(level, x, y) end
+
+-- A tile from this PC: the server lists tiles\ in its fxmanifest "files", so VI-MP downloaded them before the
+-- game started (like FiveM). Read at once, no wait for the server; nil when it is not here.
+local function localTile(level, x, y)
+    if not LoadResourceFileBase64 then return nil end
+    return LoadResourceFileBase64(GetCurrentResourceName(), ('tiles/%d_%d_%d.jpg'):format(level, x, y))
+end
+
+-- A tile not shown yet: from this PC, else asked of the server (once every 15 s).
+local function fetchTile(level, x, y, now)
+    local key = tileKey(level, x, y)
+    if tiles[key] or pending[key] then return end
+    local data = localTile(level, x, y)
+    if data then
+        tiles[key] = { data = data, used = now }
+        tileCount = tileCount + 1
+        return
+    end
+    pending[key] = now
+    TriggerServerEvent('VI-MPMaps:tile', level, x, y)
+end
 
 local function dropOldTiles()
     while tileCount > MAX_TILES do
@@ -95,20 +116,21 @@ local function drawTiles(v, L, layer, sx, sy, scale, sw, sh, mark, ask)
                 t.used = now
                 local id = v.pre .. key
                 local fx, fy = AX + (tx * span - sx) * scale / sw, AY + (ty * span - sy) * scale / sh
+                local clip = v.clip or { AX, AY, AW, AH }
                 if not v.made[key] then
-                    SetOverlayPicture(id, t.data, fx, fy, { height = hFrac, layer = layer, clip = { AX, AY, AW, AH } })
+                    SetOverlayPicture(id, t.data, fx, fy, { height = hFrac, layer = layer, clip = clip })
                     v.made[key] = true
                 else
                     SetOverlayImageView(id, fx, fy, hFrac)
-                    SetOverlayClip(id, AX, AY, AW, AH)
+                    SetOverlayClip(id, clip[1], clip[2], clip[3], clip[4])
                 end
+                if SetOverlayRotation then SetOverlayRotation(id, v.angle or 0, v.pivot and v.pivot[1] or 0, v.pivot and v.pivot[2] or 0) end
                 mark(id)
             else
                 all = false
                 if ask then
                     if not pending[key] then
-                        pending[key] = now
-                        TriggerServerEvent('VI-MPMaps:tile', L.level, tx, ty)
+                        fetchTile(L.level, tx, ty, now)
                     elseif now - pending[key] > 15000 then
                         pending[key] = nil   -- asked again next time
                     end
@@ -152,9 +174,17 @@ local function draw()
                 if levels[1].upp / L.upp >= scale then break end
             end
             pauseView.x, pauseView.y, pauseView.w, pauseView.h = AX, AY, AW, AH
-            local complete = drawTiles(pauseView, best, LAYER + 2, sx, sy, scale, sw, sh, mark, true)
-            if best ~= levels[1] and not complete then
-                drawTiles(pauseView, levels[1], LAYER + 1, sx, sy, scale, sw, sh, mark, true)
+            local complete = drawTiles(pauseView, best, LAYER + 3, sx, sy, scale, sw, sh, mark, true)
+            if not complete then
+                -- while they come: the level just under it (already sharp), then the whole map, never a hole
+                local under
+                for i, L in ipairs(levels) do if L == best and i > 1 then under = levels[i - 1] end end
+                if under and under ~= levels[1] then
+                    drawTiles(pauseView, under, LAYER + 2, sx, sy, scale, sw, sh, mark, false)
+                end
+                if best ~= levels[1] then
+                    drawTiles(pauseView, levels[1], LAYER + 1, sx, sy, scale, sw, sh, mark, true)
+                end
             end
             dropOldTiles()
         else
@@ -224,7 +254,15 @@ local function draw()
         end
     end
     -- what is not shown any more
-    for id in pairs(last) do if not used[id] then RemoveOverlayText(id) end end
+    -- A tile taken off is made again when it comes back (it stayed marked as made, so it came back as
+    -- nothing: the map "disappeared" when moved or zoomed, 2026-12-13 test).
+    for id in pairs(last) do
+        if not used[id] then
+            RemoveOverlayText(id)
+            local key = id:match('^t(%d+_%d+_%d+)$')
+            if key then pauseView.made[key] = nil end
+        end
+    end
     last = used
 end
 
@@ -269,7 +307,15 @@ AddEventHandler('VI-MP:pauseMap', function(x, y, w, h)
 end)
 
 local function zoomBy(f)
-    zoom = math.max(1, math.min(Config.MaxZoom or 16, zoom * f))
+    local most = Config.MaxZoom or 16
+    if levels and #levels > 1 and picW then
+        -- Never closer than the sharpest tiles at 1.5 times their size: past it the map only got blurry.
+        local sw, sh = screenSize()
+        local fill = math.max(AW * sw / picW, AH * sh / picH)
+        local sharp = levels[1].upp / levels[#levels].upp * 1.5
+        most = math.min(most, math.max(Config.MinZoom or 1, sharp / fill))
+    end
+    zoom = math.max(Config.MinZoom or 1, math.min(most, zoom * f))
 end
 
 AddEventHandler('VI-MP:pauseMapKey', function(key)
@@ -306,7 +352,7 @@ AddEventHandler('onOverlayDrag', function(id, dx, dy)
 end)
 
 -- The server's tiles: their levels, then each tile asked for (.jpg bytes, base64).
-RegisterNetEvent('VI-MPMaps:tiles', function(list)
+local function onTiles(list)
     if type(list) ~= 'table' or #list == 0 then return end
     levels = list
     local c = Config.Calibration
@@ -320,11 +366,7 @@ RegisterNetEvent('VI-MPMaps:tiles', function(list)
     if L.cols * L.rows <= 32 then
         for ty = 0, L.rows - 1 do
             for tx = 0, L.cols - 1 do
-                local key = tileKey(L.level, tx, ty)
-                if not tiles[key] and not pending[key] then
-                    pending[key] = GetGameTimer()
-                    TriggerServerEvent('VI-MPMaps:tile', L.level, tx, ty)
-                end
+                fetchTile(L.level, tx, ty, GetGameTimer())
             end
         end
     end
@@ -334,7 +376,8 @@ RegisterNetEvent('VI-MPMaps:tiles', function(list)
         centreOnMe()
         draw()
     end
-end)
+end
+RegisterNetEvent('VI-MPMaps:tiles', onTiles)
 
 RegisterNetEvent('VI-MPMaps:tile', function(level, x, y, data)
     if type(data) ~= 'string' then return end
@@ -374,8 +417,6 @@ end)
 -- The minimap: north up, on this player, in the card VI-MPHealth draws at the bottom left (it gives the place with
 -- VI-MP:minimapArea). Tiles of the sharpest level (level 0 under them while they come), the players and the
 -- server's icons, this player's arrow, and an "N" chip. Off with Config.Minimap = false.
-local ARROWS = { '↑', '↗', '→', '↘', '↓', '↙', '←', '↖' }   -- clockwise from north
-
 miniClear = function()
     for id in pairs(miniLast) do RemoveOverlayText(id) end
     miniLast = {}
@@ -383,16 +424,18 @@ miniClear = function()
     miniView.made = {}
 end
 
+-- The minimap: heading up (it turns with the player, every frame), the player a pink dot in the middle, the
+-- other players and the server's icons small dots, an "N" on the edge where north is.
 local function drawMini(force)
     if not miniView.x then return end
     if not levels then
-        -- no tiles on the server (yet): the place stays, with a word
+        -- no tiles (yet): the place stays, with a word
         local key = ('none %s %.4f %.4f'):format(tostring(missing), miniView.x, miniView.y)
         if key == miniPos and not force then return end
         miniPos = key
         local v = miniView
         miniClear()
-        SetOverlayRect('mmbg', v.x, v.y, v.w, v.h, { backgroundColor = { 20, 10, 28 }, background = 255, radius = 4, layer = 2 })
+        SetOverlayRect('mmbg', v.x, v.y, v.w, v.h, { backgroundColor = { 20, 10, 28 }, background = 200, radius = 6, layer = 2 })
         SetOverlayText('mmnone', missing and 'No map tiles on this server' or 'Loading the map...', v.x, v.y + v.h / 2 - 0.011,
             { width = v.w, height = 0.022, align = 'center', size = 13, color = SOFT, layer = 4 })
         miniLast = { mmbg = true, mmnone = true }
@@ -404,50 +447,82 @@ local function drawMini(force)
     local sw, sh = screenSize()
     local px, py = toPicture(p.x, p.y)
     local head = GetEntityHeading and GetEntityHeading(ped) or 0
-    -- the game's heading: radians, counter-clockwise from north (Config.MinimapHeadingSign = 1 if it turns the other way)
+    -- the game's heading: radians (Config.MinimapHeadingSign = 1 if the map turns the wrong way)
     local sign = Config.MinimapHeadingSign or -1
-    local turn = (sign * head) % (2 * math.pi)
-    local arrow = ARROWS[math.floor(turn / (math.pi / 4) + 0.5) % 8 + 1]
-    local key = ('%.1f %.1f %s %.4f %.4f %.4f %.4f'):format(px, py, arrow, miniView.x, miniView.y, miniView.w, miniView.h)
+    local turn = (sign * head) % (2 * math.pi)         -- clockwise from north
+    local angle = -turn                                -- the map turns the other way: where the player looks is up
+    local key = ('%.2f %.2f %.3f %.4f %.4f %.4f %.4f'):format(px, py, angle, miniView.x, miniView.y, miniView.w, miniView.h)
     if key == miniPos and not force then return end
     miniPos = key
     local v = miniView
     local L = levels[#levels]
     local scale = levels[1].upp / L.upp * (Config.MinimapZoom or 1) * sh / 1440   -- level pixels at 1440p
-    local cw, ch = v.w * sw / scale, v.h * sh / scale
+    -- turned, the box's corners need the map under its whole diagonal
+    local W, H = v.w * sw, v.h * sh
+    local D = math.sqrt(W * W + H * H)
+    local cxm, cym = v.x + v.w / 2, v.y + v.h / 2
+    local vv = { x = cxm - D / sw / 2, y = cym - D / sh / 2, w = D / sw, h = D / sh, pre = v.pre, made = v.made,
+        clip = { v.x, v.y, v.w, v.h }, angle = angle, pivot = { cxm, cym } }
+    local cw, ch = vv.w * sw / scale, vv.h * sh / scale
     local sx, sy = px - cw / 2, py - ch / 2
     local used = {}
     local function mark(id) used[id] = true end
-    SetOverlayRect('mmbg', v.x, v.y, v.w, v.h, { backgroundColor = { 20, 10, 28 }, background = 255, radius = 4, layer = 2 }); mark('mmbg')
-    local complete = drawTiles(v, L, 4, sx, sy, scale, sw, sh, mark, true)
-    if L ~= levels[1] and not complete then drawTiles(v, levels[1], 3, sx, sy, scale, sw, sh, mark, false) end
+    SetOverlayRect('mmbg', v.x, v.y, v.w, v.h, { backgroundColor = { 62, 74, 98 }, background = 255, radius = 6, layer = 2 }); mark('mmbg')
+    -- the whole-map level always under the sharp one: no black while sharper tiles arrive
+    drawTiles(vv, L, 4, sx, sy, scale, sw, sh, mark, true)
+    if L ~= levels[1] then drawTiles(vv, levels[1], 3, sx, sy, scale, sw, sh, mark, true) end
+    -- where the minimap thinks the player is, every 10 s in the log (to check it against the game)
+    local now = GetGameTimer()
+    if not miniSaid or now - miniSaid > 10000 then
+        miniSaid = now
+        print(('VI-MPMaps: minimap at x %.1f y %.1f -> map %.1f %.1f, heading %.2f, turned %.0f deg'):format(p.x, p.y, px, py, head, math.deg(angle)))
+    end
     dropOldTiles()
+    local c, sn = math.cos(angle), math.sin(angle)
     local function at(x, y)
         local qx, qy = toPicture(x, y)
-        local fx, fy = v.x + (qx - sx) * scale / sw, v.y + (qy - sy) * scale / sh
+        local dx, dy = (qx - px) * scale, (qy - py) * scale          -- screen pixels from the player, not turned
+        local rx, ry = dx * c - dy * sn, dx * sn + dy * c
+        local fx, fy = cxm + rx / sw, cym + ry / sh
         if fx < v.x + 0.004 or fx > v.x + v.w - 0.004 or fy < v.y + 0.007 or fy > v.y + v.h - 0.007 then return nil end
         return fx, fy
     end
-    local function dot(id, x, y, glyph, color, size)
-        local fx, fy = at(x, y)
-        if not fx then return end
-        SetOverlayText(id, glyph, fx - 0.008, fy - 0.011, { width = 0.016, height = 0.022, align = 'center', size = size, color = color, layer = 6 }); mark(id)
+    -- a round dot, d pixels wide, with a thin ring
+    local function dot(id, fx, fy, d, color, ring)
+        local rw, rh = (d + 4) / sw, (d + 4) / sh
+        SetOverlayRect(id .. 'r', fx - rw / 2, fy - rh / 2, rw, rh, { backgroundColor = ring or { 255, 255, 255 }, background = 235,
+            radius = (d + 4) / 2 * 1080 / sh, layer = 6 }); mark(id .. 'r')
+        local w, h = d / sw, d / sh
+        SetOverlayRect(id, fx - w / 2, fy - h / 2, w, h, { backgroundColor = color, background = 255, radius = d / 2 * 1080 / sh, layer = 7 }); mark(id)
     end
+    local k = sh / 1440
     if Config.ShowBlips then
-        for i, b in ipairs(blips) do dot('mb' .. i, b.x, b.y, '◆', { 176, 132, 255 }, 13) end
+        for i, b in ipairs(blips) do
+            local fx, fy = at(b.x, b.y)
+            if fx then dot('mb' .. i, fx, fy, 8 * k, { 176, 132, 255 }, { 30, 12, 40 }) end
+        end
     end
     if Config.ShowPlayers and GetPlayerMapPositions then
         for _, q in ipairs(GetPlayerMapPositions()) do
-            if not q.me then dot('mp' .. q.id, q.x, q.y, '●', PINK, 15) end
+            if not q.me then
+                local fx, fy = at(q.x, q.y)
+                if fx then dot('mp' .. q.id, fx, fy, 10 * k, { 255, 255, 255 }, { 120, 50, 200 }) end
+            end
         end
     end
-    -- this player: the arrow in the middle
-    local cxm, cym = v.x + v.w / 2, v.y + v.h / 2
-    SetOverlayText('mme', arrow, cxm - 0.01, cym - 0.014, { width = 0.02, height = 0.028, align = 'center', size = 22, color = SOFT, layer = 7 }); mark('mme')
-    -- the "N" chip, top right
-    local nw = 0.022
-    SetOverlayText('mmn', 'N ▲', v.x + v.w - nw - 0.004, v.y + 0.006, { width = nw, height = 0.02, align = 'center', size = 12, color = { 255, 240, 250 },
-        background = 200, backgroundColor = { 44, 16, 54 }, radius = 4, layer = 7 }); mark('mmn')
+    -- this player: a pink dot in the middle
+    dot('mme', cxm, cym, 13 * k, PINK)
+    -- "N" on the box's edge, where north is
+    local R = 1000
+    local nx, ny = R * sn, -R * c          -- north (0, -R) turned
+    local m = 14 * k
+    local t = math.min((W / 2 - m) / math.max(1e-6, math.abs(nx)), (H / 2 - m) / math.max(1e-6, math.abs(ny)))
+    local nfx, nfy = cxm + nx * t / sw, cym + ny * t / sh
+    local nd = 20 * k
+    SetOverlayRect('mmnb', nfx - nd / sw / 2, nfy - nd / sh / 2, nd / sw, nd / sh, { backgroundColor = { 44, 16, 54 }, background = 230,
+        radius = nd / 2 * 1080 / sh, layer = 7 }); mark('mmnb')
+    SetOverlayText('mmn', 'N', nfx - nd / sw / 2, nfy - nd / sh / 2, { width = nd / sw, height = nd / sh, align = 'center', size = 12,
+        color = { 255, 240, 250 }, font = 'title', layer = 8 }); mark('mmn')
     for id in pairs(miniLast) do if not used[id] then RemoveOverlayText(id) end end
     miniLast = used
 end
@@ -466,7 +541,7 @@ CreateThread(function()
     TriggerEvent('VI-MPBlips:request')   -- the server's icons, on the minimap too
     local said = 0
     while true do
-        Wait(250)
+        Wait(0)   -- every frame: the minimap follows the player and turns with them in real time
         local now = GetGameTimer()
         if now - said > 4000 then
             said = now
@@ -493,7 +568,23 @@ CreateThread(function()
         SetGamePauseMenu(false)
         print('VI-MPMaps: the game\'s pause menu and map are off, ' .. Config.Key .. ' opens the pause menu with the server\'s map')
     end
-    TriggerServerEvent('VI-MPMaps:get')   -- the levels (or the picture), in the background
+    -- The levels from this PC (tiles\tiles.txt, downloaded with the server's files), else from the server.
+    local text = LoadResourceFile and LoadResourceFile(GetCurrentResourceName(), 'tiles/tiles.txt')
+    if text then
+        local list = {}
+        for line in text:gmatch('[^\r\n]+') do
+            local l, c, r, ox, oy, upp = line:match('^%s*(%d+)%s+(%d+)%s+(%d+)%s+([%d%.%-]+)%s+([%d%.%-]+)%s+([%d%.]+)')
+            if l then
+                list[#list + 1] = { level = tonumber(l), cols = tonumber(c), rows = tonumber(r), originX = tonumber(ox), originY = tonumber(oy), upp = tonumber(upp) }
+            end
+        end
+        table.sort(list, function(a, b) return a.level < b.level end)
+        if #list > 0 then
+            print(('VI-MPMaps: map tiles on this PC, %d levels of detail'):format(#list))
+            onTiles(list)
+        end
+    end
+    TriggerServerEvent('VI-MPMaps:get')   -- the icons, and the levels (or the picture) if this PC has none
 end)
 
 AddEventHandler('onClientResourceStop', function(res)

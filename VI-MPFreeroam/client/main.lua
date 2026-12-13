@@ -208,8 +208,16 @@ local function play()
     if c and SetPlayerCharacter then SetPlayerCharacter(c.kind) end
     local w = weapons[choice.weapon]
     if w and w.spec then
-        local ok, why = GiveWeapon(w.spec, Config.Ammo)
-        if not ok then say('Weapon: ' .. (why or 'refused')) end
+        -- after the character change and the spawn move: a new character model starts with empty hands, so a
+        -- weapon given before it was lost (the weapon did not show)
+        local tries = 0
+        local function give()
+            tries = tries + 1
+            if tries < 20 and IsChangingCharacter and IsChangingCharacter() then SetTimeout(500, give) return end
+            local ok, why = GiveWeapon(w.spec, Config.Ammo)
+            if not ok then say('Weapon: ' .. (why or 'refused')) end
+        end
+        SetTimeout(s and #spawns > 1 and 1800 or 1200, give)
     end
     local v = vehicles[choice.vehicle]
     if v and v.spec then   -- choice 1 is "No vehicle": nothing made

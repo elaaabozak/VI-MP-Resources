@@ -35,8 +35,10 @@ Config.IconSize = 0.032         -- their height, 0..1 of the window
 -- The spawn points of VI-MPSpawn on the map, with this icon (false: not shown).
 Config.SpawnIcon = 'spawn'
 
--- The zoom: 1 = the map fills its place in the pause menu (it can never show past its edges), up to MaxZoom;
--- StartZoom when the pause menu opens (on you).
+-- The zoom: 1 = the map fills its place in the pause menu (it can never show past its edges), from MinZoom up
+-- to MaxZoom; StartZoom when the pause menu opens (on you). MinZoom 2: zooming out stops before the far tiles
+-- that looked broken.
+Config.MinZoom = 2
 Config.MaxZoom = 16
 Config.StartZoom = 3
 
@@ -44,6 +46,7 @@ Config.StartZoom = 3
 -- and the server's icons. MinimapZoom: 1 = the sharpest tiles at their own size on a 1440p screen (bigger: closer).
 -- HideGameRadar: the game's own radar is turned off while ours shows. MinimapHeadingSign: -1 for the game's
 -- headings (counter-clockwise), 1 if your arrow turns the wrong way.
+-- Off by default: the game's own minimap stays (it shows the server's icons of VI-MPBlips and the players).
 Config.Minimap = true
 Config.MinimapZoom = 1.0
 Config.HideGameRadar = true

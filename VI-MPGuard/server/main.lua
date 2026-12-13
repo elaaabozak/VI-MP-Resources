@@ -149,8 +149,9 @@ AddEventHandler('VI-MP:playerHit', function(victim, spec, damage)
     end
 end)
 
--- Speed: from the positions the server gets (each second). A jump of more than 500 m is a teleport (staff,
--- respawn, arrival point): not counted.
+-- Speed: from the positions the server gets (each second). One fast second alone is a teleport (staff,
+-- respawn, arrival point, the game putting a fallen player back): not counted. Only a player who stays too
+-- fast for 3 seconds in a row counts a strike (a speed cheat moves all the time).
 local lastPos = {}
 CreateThread(function()
     while true do
@@ -162,11 +163,14 @@ CreateThread(function()
             if x and p then
                 local dt = (now - p.t) / 1000
                 local d = math.sqrt((x - p.x) ^ 2 + (y - p.y) ^ 2 + (z - p.z) ^ 2)
-                if Config.MaxSpeed > 0 and dt > 0.5 and d < 500 and d / dt > Config.MaxSpeed then
-                    strike(id, ('moving at %d m/s'):format(math.floor(d / dt)))
+                local fast = Config.MaxSpeed > 0 and dt > 0.5 and d / dt > Config.MaxSpeed
+                p.run = fast and (p.run or 0) + 1 or 0
+                if fast and p.run >= 3 then
+                    p.run = 0
+                    strike(id, ('moving at %d m/s for 3 s'):format(math.floor(d / dt)))
                 end
             end
-            lastPos[id] = x and { x = x, y = y, z = z, t = now } or nil
+            lastPos[id] = x and { x = x, y = y, z = z, t = now, run = p and p.run or 0 } or nil
             -- the guard stopped in that game
             if Config.HeartbeatSeconds > 0 and x and seen[id] and now - seen[id] > Config.HeartbeatSeconds * 1000 then
                 seen[id] = now
