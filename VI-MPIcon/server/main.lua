@@ -13,6 +13,14 @@ local function load()
 end
 load()
 
+local sentAt = {}   -- player id -> when the logo was last sent (once per 30 s: a request is small, the answer is not)
 RegisterNetEvent('VI-MPIcon:get', function()
-    if pixels then TriggerClientEvent('VI-MPIcon:logo', source, pixels, width, height) end
+    local src = source
+    if not pixels or (sentAt[src] and GetGameTimer() - sentAt[src] < 30000) then return end
+    sentAt[src] = GetGameTimer()
+    TriggerClientEvent('VI-MPIcon:logo', src, pixels, width, height)
+end)
+
+AddEventHandler('playerDropped', function()
+    sentAt[source] = nil
 end)

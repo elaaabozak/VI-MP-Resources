@@ -28,7 +28,7 @@ Config.BlipStyle = 0
 Config.BlipArg3 = 0
 Config.BlipArg4 = 0
 
--- Where the menu is (0..1 of the screen) and its width.
-Config.X = 0.04
-Config.Y = 0.16
-Config.Width = 0.24
+-- Where the menu is (0..1 of the screen: its top left corner) and its width. Default: small, on the right.
+Config.X = 0.735
+Config.Y = 0.2
+Config.Width = 0.245

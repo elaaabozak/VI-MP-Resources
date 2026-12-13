@@ -1,7 +1,7 @@
 Config = {}
 
 -- The minimap (radar) in the bottom left corner: true shows it, false hides it.
-Config.Minimap = true
+Config.Minimap = false
 
 -- The server's icons on the map (and the minimap). Copy a line to add one. Your position: the admin
 -- menu's TOOLS tab (F1). sprite: the game's icon name (BLIP_...), for example BLIP_ACTIVITY_RACING_CLASS_STREET,

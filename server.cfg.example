@@ -8,3 +8,5 @@ ensure VI-MPWeapons
 ensure VI-MPBlips
 ensure VI-MPMaps
 ensure VI-MPIcon
+ensure VI-MPVehicle
+ensure VI-MPGuard

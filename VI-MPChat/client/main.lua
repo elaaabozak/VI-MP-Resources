@@ -45,7 +45,7 @@ local function render()
             SetOverlayText(id, line.text, Config.X, Config.Y + (slot - 1) * Config.LineHeight, {
                 color = line.color, alpha = alpha, size = Config.TextSize,
                 background = Config.Background, width = Config.Width,
-                backgroundColor = { 13, 11, 20 }, accent = { 233, 30, 140 },
+                backgroundColor = { 44, 18, 54 }, accent = { 233, 30, 140 },
             })
         else
             RemoveOverlayText(id)
@@ -100,7 +100,8 @@ RegisterNetEvent('chat:clear', function()
     render()
 end)
 
--- T: the input line under the chat. Enter sends, Esc cancels, Up / Down: the lines sent before.
+-- T: the input line under the chat. Enter sends, Esc cancels, Up / Down: the lines sent before (or the
+-- suggested commands while they show), Tab completes the command.
 RegisterCommand('openchat', function()
     if typing or IsTextInputOpen() then return end
     local ok = OpenTextInput({
@@ -128,6 +129,52 @@ RegisterKeyMapping('openchat', 'Open the chat', 'keyboard', Config.OpenKey)
 RegisterCommand('clearchat', function()
     lines = {}
     render()
+end)
+
+-- Command suggestions: as the player types "/ki", the input shows /kill and its help (Tab completes, Up /
+-- Down choose). The server's commands come from VI-MPChat on the server; this game's own commands are
+-- added by VI-MP itself. chat:addSuggestion(name, help) adds one, as other mods do.
+local suggestions = {}   -- name -> help
+
+local function pushSuggestions()
+    if not SetTextInputSuggestions then return end
+    local list = {}
+    for name, help in pairs(suggestions) do list[#list + 1] = { name = name, help = help } end
+    -- the helps of Config.CommandHelp, for the commands that exist (this game's own ones included)
+    for name, help in pairs(Config.CommandHelp or {}) do list[#list + 1] = { name = '/' .. name, help = help, helpOnly = true } end
+    SetTextInputSuggestions(list)
+end
+
+local function addSuggestion(name, help)
+    if type(name) ~= 'string' or name == '' then return end
+    if name:sub(1, 1) ~= '/' then name = '/' .. name end
+    suggestions[name:lower()] = type(help) == 'string' and help or (suggestions[name:lower()] or '')
+end
+
+RegisterNetEvent('VI-MPChat:commands', function(list)
+    for _, c in ipairs(list or {}) do addSuggestion(c.name, c.help) end
+    pushSuggestions()
+end)
+
+AddEventHandler('chat:addSuggestion', function(name, help)
+    addSuggestion(name, help)
+    pushSuggestions()
+end)
+
+AddEventHandler('chat:removeSuggestion', function(name)
+    if type(name) ~= 'string' then return end
+    if name:sub(1, 1) ~= '/' then name = '/' .. name end
+    suggestions[name:lower()] = nil
+    pushSuggestions()
+end)
+
+CreateThread(function()
+    pushSuggestions()
+    -- the server's list, once in the game and again a little later (resources started after this one)
+    for _, wait in ipairs({ 2000, 20000 }) do
+        Wait(wait)
+        TriggerServerEvent('VI-MPChat:commands')
+    end
 end)
 
 -- The fade.

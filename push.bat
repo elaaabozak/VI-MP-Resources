@@ -23,7 +23,7 @@ git remote get-url origin >nul 2>&1 || git remote add origin "%REMOTE%" >> "%LOG
 git add -A >> "%LOG%" 2>&1 || goto failed
 
 rem Safety: no game map picture, no map tiles, no logs.
-git diff --cached --name-only | findstr /i /r "VI-MPMaps/map.*\.jpg VI-MPMaps/map.*\.png \.pmtiles$ \.log$" > "%TEMP%\vimpres-bad.txt"
+git diff --cached --name-only | findstr /i /r "VI-MPMaps/map.*\.jpg VI-MPMaps/map.*\.png VI-MPMaps/tiles/ \.pmtiles$ \.log$" > "%TEMP%\vimpres-bad.txt"
 for %%s in ("%TEMP%\vimpres-bad.txt") do if %%~zs gtr 0 (
     echo These files must not go to GitHub, nothing was sent:
     type "%TEMP%\vimpres-bad.txt"

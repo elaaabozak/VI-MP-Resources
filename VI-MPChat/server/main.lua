@@ -7,4 +7,17 @@ RegisterCommand('clearchat', function()
     TriggerClientEvent('chat:clear', -1)
 end, true)
 
+-- The commands players may type, for the chat's suggestions (/ki -> /kill): the ones every player can run,
+-- and for the staff the ones they may (IsPlayerStaff). Help texts: Config.CommandHelp.
+RegisterNetEvent('VI-MPChat:commands', function()
+    local src = source
+    local list = {}
+    for _, c in ipairs(GetRegisteredCommands and GetRegisteredCommands() or {}) do
+        if not c.restricted then
+            list[#list + 1] = { name = '/' .. c.name, help = Config.CommandHelp and Config.CommandHelp[c.name] or '' }
+        end
+    end
+    TriggerClientEvent('VI-MPChat:commands', src, list)
+end)
+
 print('chat resource started: players press ' .. Config.OpenKey .. ' in the game to talk')

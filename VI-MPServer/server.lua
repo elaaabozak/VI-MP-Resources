@@ -55,6 +55,13 @@ RegisterCommand('pos', function(src)
     say(src, 'Server', ('x %.1f  y %.1f  z %.1f'):format(x, y, z))
 end)
 
+-- The stamina settings, for VI-MPHealth in each game (asked once the player is in the world).
+RegisterNetEvent('VI-MPServer:stamina', function()
+    TriggerClientEvent('VI-MPServer:stamina', source, {
+        on = Config.Stamina, seconds = Config.StaminaSeconds, regen = Config.StaminaRegenSeconds, resume = Config.StaminaResume,
+    })
+end)
+
 -- From the server console only: announce <text>.
 RegisterCommand('announce', function(src, args)
     say(-1, 'Announcement', table.concat(args, ' '))
@@ -68,6 +75,27 @@ if Config.AnnounceEveryMinutes > 0 then
         end
     end)
 end
+
+-- The server's name and how many players are on it, for VI-MP's pause menu (top right and SESSION tab).
+-- What the pause menu shows: name, players, max, the description (sv_projectDesc) and the Discord ids of the
+-- players here (comma separated, the FRIENDS tab marks the friends who are on this server).
+local function serverInfo(target)
+    local ids = {}
+    for _, p in ipairs(GetPlayers()) do
+        local d = GetPlayerIdentifierByType and GetPlayerIdentifierByType(p, 'discord')
+        if d and d ~= '' then ids[#ids + 1] = (d:gsub('^discord:', '')) end
+    end
+    TriggerClientEvent('VI-MP:serverInfo', target, GetConvar('sv_hostname', 'VI-MP server'), #GetPlayers(), GetConvarInt('sv_maxclients', 0),
+        GetConvar('sv_projectDesc', ''), table.concat(ids, ','))
+end
+AddEventHandler('playerJoining', function() serverInfo(-1) end)
+AddEventHandler('playerDropped', function() SetTimeout(500, function() serverInfo(-1) end) end)
+CreateThread(function()
+    while true do
+        Wait(10000)
+        serverInfo(-1)
+    end
+end)
 
 math.randomseed(os.time())
 print('VI-MPServer resource started on ' .. GetConvar('sv_hostname', 'VI-MP server'))
