@@ -1,6 +1,7 @@
 # VI-MP Resources
 
-![VI-MP Resources](assets/banner.png)
+<img width="1344" height="756" alt="Gemini_Generated_Image_wrxhakwrxhakwrxh" src="https://github.com/user-attachments/assets/eb97ffd2-b349-4430-b473-4cad15cfaaa2" />
+
 
 The base resources for **VI-MP** servers: chat, spawn points, a free roam menu, health and kill feed,
 weapon damage, map icons, a map and a server logo. Like the base packs of other multiplayer mods: take them all,
