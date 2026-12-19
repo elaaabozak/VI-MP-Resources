@@ -1,12 +1,7 @@
-# VI-MP Resources: paste these lines into your server.cfg (VI-MPServer first).
-ensure VI-MPServer
-ensure VI-MPChat
-ensure VI-MPSpawn
-ensure VI-MPFreeroam
-ensure VI-MPHealth
-ensure VI-MPWeapons
-ensure VI-MPBlips
-ensure VI-MPMaps
-ensure VI-MPIcon
-ensure VI-MPVehicle
-ensure VI-MPGuard
+# VIMP 1.0.0
+ensure VIMPServer
+ensure VIMPChat
+ensure VIMPFreeroam
+ensure VIMPHealth
+ensure VIMPMaps
+ensure VIMPGuard

@@ -6,8 +6,12 @@ Thumbs.db
 desktop.ini
 .DS_Store
 
-# Map pictures and tiles of the game (game art: never public)
-**/VI-MPMaps/map*.jpg
-**/VI-MPMaps/map*.png
-**/VI-MPMaps/tiles/
-*.pmtiles
+
+
+/VIMPMaps/tiles/
+/VIMPMaps/map*.jpg
+/VIMPMaps/map*.png
+/VIMPMaps/data/
+/VIMPMaps/*.pmtiles
+/VIMPMaps/index.html
+/VIMPMaps/calibration.txt
